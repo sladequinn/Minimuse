@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "Booking": {
+      "title": "Booking",
+      "description": "Represents an ambient chamber booking slot or scheduled session",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the booking",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the booking in YYYY-MM-DD format",
+          "maxLength": 20
+        },
+        "time": {
+          "type": "string",
+          "description": "Time slot of the booking, e.g. HH:MM",
+          "maxLength": 20
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the booking session",
+          "maxLength": 100
+        },
+        "duration": {
+          "type": "string",
+          "description": "Duration description, e.g. '30 min'",
+          "maxLength": 20
+        },
+        "description": {
+          "type": "string",
+          "description": "Short description of the booking session",
+          "maxLength": 1000
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Whether the slot is currently open for booking"
+        },
+        "isGroup": {
+          "type": "boolean",
+          "description": "Whether this is a group session booking slot"
+        },
+        "bookedBy": {
+          "type": "object",
+          "description": "Client information if the slot is booked"
+        },
+        "groupBookings": {
+          "type": "array",
+          "description": "List of client bookings if it is a group slot"
+        }
+      },
+      "required": ["id", "date", "time", "title", "duration", "description", "available"]
+    },
+    "Setting": {
+      "title": "Setting",
+      "description": "Represents an application configuration parameter",
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "array",
+          "description": "The configuration value stored as an array"
+        }
+      },
+      "required": ["value"]
+    }
+  },
+  "firestore": {
+    "bookings": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Collection of all available and booked ambient slots"
+    },
+    "settings": {
+      "schema": { "$ref": "#/entities/Setting" },
+      "description": "Collection of global application settings such as active dates and work days"
+    }
+  }
+}

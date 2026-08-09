@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn();
+    }
+
+    // SladeBQuinn@gmail.com and minimusexo@gmail.com are the verified bootstrapped admins
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'SladeBQuinn@gmail.com' || 
+        request.auth.token.email == 'sladebquinn@gmail.com' || 
+        request.auth.token.email == 'minimusexo@gmail.com' ||
+        request.auth.token.email == 'Minimusexo@gmail.com'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Schema Validation Helpers
+    function isValidBooking(data) {
+      return data.keys().hasAll(['id', 'date', 'time', 'title', 'duration', 'description', 'available'])
+        && data.id is string && data.id.size() <= 128
+        && data.date is string && data.date.size() <= 20
+        && data.time is string && data.time.size() <= 20
+        && data.title is string && data.title.size() <= 100
+        && data.duration is string && data.duration.size() <= 20
+        && data.description is string && data.description.size() <= 1000
+        && data.available is bool;
+    }
+
+    function isValidSetting(data) {
+      return data.keys().hasAll(['value'])
+        && data.value is list;
+    }
+
+    // Bookings collection rules
+    match /bookings/{bookingId} {
+      allow read: if isVerified();
+      
+      allow create: if isVerified() && isValidId(bookingId) && isValidBooking(request.resource.data) && (
+        isAdmin() || 
+        (
+          request.resource.data.bookedBy != null &&
+          request.resource.data.bookedBy.email == request.auth.token.email
+        )
+      );
+
+      allow update: if isVerified() && isValidId(bookingId) && isValidBooking(request.resource.data) && (
+        isAdmin() || 
+        (
+          // Immutable schedule fields check
+          request.resource.data.id == resource.data.id &&
+          request.resource.data.date == resource.data.date &&
+          request.resource.data.time == resource.data.time &&
+          request.resource.data.title == resource.data.title &&
+          request.resource.data.description == resource.data.description &&
+          // Verify user is booking as themselves or owns the existing booking
+          (
+            (request.resource.data.bookedBy != null && request.resource.data.bookedBy.email == request.auth.token.email) ||
+            (resource.data.bookedBy != null && resource.data.bookedBy.email == request.auth.token.email)
+          )
+        )
+      );
+
+      allow delete: if isVerified() && isValidId(bookingId) && (
+        isAdmin() || 
+        (
+          resource.data.bookedBy != null && 
+          resource.data.bookedBy.email == request.auth.token.email
+        )
+      );
+    }
+
+    // Settings collection rules
+    match /settings/{settingId} {
+      allow read: if isVerified();
+      allow write: if isAdmin() && isValidId(settingId) && isValidSetting(request.resource.data);
+    }
+
+    // Connection testing collection rules
+    match /test/{documentId} {
+      allow read: if true;
+    }
+  }
+}
