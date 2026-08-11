@@ -339,7 +339,9 @@ export default function NinjaMinigame({ user, onBackToHome }: NinjaMinigameProps
       } else {
         const localSaved = localStorage.getItem("minimuse_leaderboard_data");
         if (localSaved) {
-          setLeaderboard(JSON.parse(localSaved));
+          try {
+            setLeaderboard(JSON.parse(localSaved));
+          } catch (_) {}
         }
       }
     } catch (e) {
